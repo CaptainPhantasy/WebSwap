@@ -257,7 +257,7 @@ const SITE: ScrapedSite = {
       assert(typeof start.body.jobId === "string", "missing job id");
       const job = await waitForJob(start.body.jobId);
       assert(job.status === "complete", JSON.stringify(job));
-      assert(job.redesign?.pages?.length === 3, `redesign pages=${job.redesign?.pages?.length}`);
+      assert(job.redesign?.pages?.length >= 3, `redesign pages=${job.redesign?.pages?.length}`);
       assert(job.exportUrl === `/api/workspaces/${workspace.id}/export.zip`, job.exportUrl);
 
       const preview = await fetch(`${BASE}/api/workspaces/${workspace.id}/preview/index.html`);

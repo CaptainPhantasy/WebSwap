@@ -149,8 +149,8 @@ function classifySinglePage(
     case "service-trade":
     case "professional":
     case "healthcare": {
-      if (/\/services|\/repair|\/treatment|\/practice-areas/.test(path)) return { label: "services", confidence: 0.9 };
-      if (/\/areas|\/locations|\/coverage/.test(path)) return { label: "locations", confidence: 0.85 };
+      if (/\/(services|service|repair|treatment|practice-areas|residential|commercial|maintenance|installation|replacement)/.test(path)) return { label: "services", confidence: 0.9 };
+      if (/\/(areas|service-areas|locations|coverage)/.test(path)) return { label: "locations", confidence: 0.85 };
       break;
     }
     case "real-estate": {

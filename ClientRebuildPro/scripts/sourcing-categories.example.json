@@ -1,0 +1,14 @@
+[
+  {"slug": "hero-editorial",  "query": "copper kitchen faucet warm wood",   "candidates": 4},
+  {"slug": "hero-workshop",   "query": "industrial pipe fitting",            "candidates": 4},
+  {"slug": "hero-premium",    "query": "marble luxury bathroom brass",       "candidates": 4},
+  {"slug": "owner-portrait",  "query": "tradesman portrait",                 "candidates": 4},
+  {"slug": "owner-cinematic", "query": "workshop portrait headlamp",         "candidates": 4},
+  {"slug": "detail-pipes",    "query": "copper pipes installation",          "candidates": 3},
+  {"slug": "detail-tools",    "query": "tool flatlay wood",                  "candidates": 3},
+  {"slug": "before-bath",     "query": "outdated bathroom small",            "candidates": 3},
+  {"slug": "after-bath",      "query": "modern bathroom renovation",         "candidates": 3},
+  {"slug": "local-area",      "query": "[CITY NAME] monument",               "candidates": 3},
+  {"slug": "process-hands",   "query": "soldering pipe close up",            "candidates": 3},
+  {"slug": "workshop-interior","query": "workshop interior natural light",   "candidates": 3}
+]

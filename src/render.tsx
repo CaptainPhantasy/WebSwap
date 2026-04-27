@@ -472,9 +472,8 @@ export function esc(s: string | undefined): string {
     .replace(/'/g, "&#39;");
 }
 
-export function sectionHTML(s: RedesignSection, _t: DesignTemplate): string {
+export function sectionHTML(s: RedesignSection, _t: DesignTemplate, redesign?: Redesign): string {
   const sectionHead = (eyebrow: string, heading?: string, subheading?: string) => `
-  <div class="section-head">
     <div class="eyebrow">${esc(eyebrow)}</div>
     <div>
       ${heading ? `<h2>${esc(heading)}</h2>` : ""}
@@ -491,9 +490,9 @@ export function sectionHTML(s: RedesignSection, _t: DesignTemplate): string {
       <h1 class="display">${esc(s.heading)}</h1>
       ${s.body ? `<p class="lede">${esc(s.body)}</p>` : ""}
       <div class="ctas">${s.ctaLabel ? `<a class="btn btn--primary" href="${esc(s.ctaHref) || "#"}">${esc(s.ctaLabel)}</a>` : ""}</div>
-      <div class="meta"><span><b>${String((s.items || []).length || 3)}</b>Proof points</span><span><b>Static</b>Export ready</span></div>
+      <div class="hero-note"><span>Local service</span><span>Clear scheduling</span><span>Real project photos</span></div>
     </div>
-    ${s.imageUrl ? `<figure class="hero-figure"><img src="${esc(s.imageUrl)}" alt="" loading="lazy" /></figure>` : `<div class="hero-figure"></div>`}
+    ${s.imageUrl ? `<figure class="hero-figure ken-burns"><img src="${esc(s.imageUrl)}" alt="" loading="lazy" /></figure>` : `<div class="hero-figure"></div>`}
   </div>
 </section>`;
     case "feature-grid":
@@ -537,15 +536,15 @@ export function sectionHTML(s: RedesignSection, _t: DesignTemplate): string {
   <div class="wrap">
     <div class="reviews-head">
       <div>${s.heading ? `<h2>${esc(s.heading)}</h2>` : ""}${s.subheading ? `<p class="lede">${esc(s.subheading)}</p>` : ""}</div>
-      <div class="meter"><span class="score">${String((s.items || []).length)}</span><span><span class="stars">•••••</span><span class="ct">source-backed signals</span></span></div>
+      <div class="meter"><span class="score">${String((s.items || []).length)}</span><span class="ct">service signals</span></div>
     </div>
-    <div class="reviews-grid">${(s.items || []).map((it) => `<article class="review"><div class="stars-row">•••••</div><h3>${esc(it.title)}</h3><p>${esc(it.body)}</p><cite>${esc(it.label)}</cite></article>`).join("")}</div>
+    <div class="reviews-grid">${(s.items || []).map((it) => `<article class="review"><p>${esc(it.body)}</p><cite>${esc(it.title || it.label)}</cite></article>`).join("")}</div>
   </div>
 </section>`;
     case "marquee": {
       const items = (s.items || []).slice(0, 8);
       const doubled = [...items, ...items];
-      return `<section class="marquee" aria-label="Source-backed highlights"><div class="track">${doubled.map((it) => `<span class="item">${esc(it.label || it.title)}</span><span class="sep" aria-hidden="true"></span>`).join("")}</div></section>`;
+      return `<section class="marquee" aria-label="Service highlights"><div class="track">${doubled.map((it) => `<span class="item">${esc(it.label || it.title)}</span><span class="sep" aria-hidden="true"></span>`).join("")}</div></section>`;
     }
     case "gallery":
       return `<section class="gallery">
@@ -586,11 +585,12 @@ export function sectionHTML(s: RedesignSection, _t: DesignTemplate): string {
       return `<section class="section contact">
   <div class="wrap contact-layout">
     <div>${s.heading ? `<h2>${esc(s.heading)}</h2>` : ""}${s.subheading ? `<p class="lede">${esc(s.subheading)}</p>` : ""}</div>
-    <form onsubmit="event.preventDefault();alert('Static export: connect this form before launch.');">
+    <form action="mailto:${esc(redesign?.brand?.emails?.[0] || "")}" method="post" enctype="text/plain" onsubmit="event.preventDefault();this.querySelector('.form-status').textContent='Thanks \u2014 your message is ready to send once this form is connected.';">
       <div class="field"><label>Name</label><input type="text" required /></div>
       <div class="field"><label>Email</label><input type="email" required /></div>
       <div class="field full"><label>Message</label><textarea required></textarea></div>
       <button type="submit" class="btn btn--primary">${esc(s.ctaLabel) || "Send message"}</button>
+      <p class="form-status" role="status"></p>
     </form>
   </div>
 </section>`;
@@ -606,9 +606,7 @@ export function sectionHTML(s: RedesignSection, _t: DesignTemplate): string {
 }
 
 export function pageHTML(page: RedesignPage, t: DesignTemplate, redesign: Redesign): string {
-  const body = page.sections.map((s) => sectionHTML(s, t)).join("\n");
   const nav = page.nav
-    .slice(0, 5)
     .map(
       (n) =>
         `<a href="${esc(linkToPage(n.href, redesign))}">${esc(n.label)}</a>`,
@@ -617,9 +615,24 @@ export function pageHTML(page: RedesignPage, t: DesignTemplate, redesign: Redesi
   const socials = (redesign.brand.socials || [])
     .map((social) => `<li><a href="${esc(social.url)}">${esc(social.platform)}</a></li>`)
     .join("");
+  const phone = redesign.brand.phones?.[0];
+  const email = redesign.brand.emails?.[0];
+  const skipLink = `<a class="skip-link" href="#main">Skip to content</a>`;
+  const emergencyBar = phone ? `<div class="emergency-bar"><a href="tel:${esc(phone)}">${esc(phone)}</a> · Open now</div>` : "";
+  const utilityBar = (phone || email) ? `<div class="utility">${phone ? `<a href="tel:${esc(phone)}">${esc(phone)}</a>` : ""}${phone && email ? " · " : ""}${email ? `<a href="mailto:${esc(email)}">${esc(email)}</a>` : ""}</div>` : "";
+  const mobileMenuBtn = `<button class="menu-toggle" aria-expanded="false" aria-controls="primary-nav" onclick="const n=document.getElementById('primary-nav');n.classList.toggle('open');this.setAttribute('aria-expanded',n.classList.contains('open'));">Menu <span class="bars"><span></span></span></button>`;
+  const footerSocials = (redesign.brand.socials || []).length
+    ? `<div class="social">${redesign.brand.socials.map((s) => `<a href="${esc(s.url)}" rel="me">${esc(s.platform)}</a>`).join("")}</div>`
+    : "";
+  const footerReach = [
+    phone ? `<li><a href="tel:${esc(phone)}">${esc(phone)}</a></li>` : "",
+    email ? `<li><a href="mailto:${esc(email)}">${esc(email)}</a></li>` : "",
+    `<li><a href="contact.html">Contact form</a></li>`,
+  ].filter(Boolean).join("");
+  const scrollRevealScript = `<script>(function(){var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce){document.querySelectorAll('.reveal, .reveal-stagger').forEach(function(el){el.classList.add('is-in');});return;}var io=new IntersectionObserver(function(entries){entries.forEach(function(e){if(e.isIntersecting){e.target.classList.add('is-in');io.unobserve(e.target);}});},{threshold:0.12,rootMargin:'0px 0px -40px 0px'});document.querySelectorAll('.reveal, .reveal-stagger').forEach(function(el){io.observe(el);});})();</script>`;
+  const body = page.sections.map((s) => sectionHTML(s, t, redesign)).join("\n");
   return `<!doctype html>
 <html lang="en">
-<head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${esc(page.title)} · ${esc(redesign.brand.name)}</title>
@@ -630,25 +643,30 @@ export function pageHTML(page: RedesignPage, t: DesignTemplate, redesign: Redesi
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+${skipLink}
+${emergencyBar}
+${utilityBar}
 <header class="masthead">
   <div class="wrap">
     <div></div>
-    <a class="wordmark" href="index.html"><span class="name">${esc(redesign.brand.name)}</span><span class="est">Static conversion system</span></a>
-    <nav>${nav}</nav>
+    <a class="wordmark" href="index.html"><span class="name">${esc(redesign.brand.name)}</span><span class="est">${esc(redesign.brand.tagline || t.name)}</span></a>
+    ${mobileMenuBtn}
+    <nav id="primary-nav">${nav}</nav>
   </div>
 </header>
-<main>
+<main id="main">
 ${body}
 </main>
 <footer class="colophon">
   <div class="wrap">
     <div class="brand-block"><span class="name">${esc(redesign.brand.name)}</span><p>${esc(redesign.brand.tagline)}</p></div>
     <div><h5>Pages</h5><ul>${pageList(redesign)}</ul></div>
-    ${socials ? `<div><h5>Social proof</h5><ul>${socials}</ul></div>` : `<div><h5>Template</h5><ul><li>${esc(t.name)}</li><li>${esc(t.id)}</li></ul></div>`}
-    <div><h5>Handoff</h5><ul><li>HTML/CSS export</li><li>Design system included</li></ul></div>
-    <div class="legal">© ${new Date().getFullYear()} ${esc(redesign.brand.name)}<span>Generated by WebSwap</span></div>
+    ${footerSocials ? `<div><h5>Social</h5>${footerSocials}</div>` : ""}
+    <div><h5>Contact</h5><ul>${footerReach}</ul></div>
+    <div class="legal">© ${new Date().getFullYear()} ${esc(redesign.brand.name)}<span>${esc(redesign.brand.tagline)}</span></div>
   </div>
 </footer>
+${scrollRevealScript}
 </body>
 </html>
 `;

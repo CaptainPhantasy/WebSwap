@@ -66,10 +66,10 @@ h4 { font-size: 18px; letter-spacing: 0.02em; }
 .hero { padding: 72px 0 88px; ${p.primary === p.bg ? "background: var(--ink);" : ""} }
 .hero .wrap { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 64px; align-items: end; }
 .hero .display { margin: 18px 0 28px; }
-.hero .meta { display: flex; gap: 32px; margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--muted); }
-.hero .meta b { font-family: var(--heading-stack); font-weight: ${t.headingWeight}; color: var(--ink); display: block; font-size: 24px; }
+.hero-note { display: flex; gap: 14px; margin-top: 36px; flex-wrap: wrap; color: var(--muted); font-size: 13px; letter-spacing: 0.04em; }
+.hero-note span { border: 1px solid var(--rule); border-radius: 999px; padding: 8px 12px; background: color-mix(in srgb, var(--surface) 78%, transparent); }
 .hero .ctas { display: flex; gap: 18px; margin-top: 28px; flex-wrap: wrap; align-items: center; }
-.hero-figure { position: relative; }
+.hero-figure { position: relative; border-radius: 32px; overflow: hidden; box-shadow: 0 30px 70px -45px rgba(0,0,0,.45); }
 .hero-figure img { width: 100%; aspect-ratio: 4/5; object-fit: cover; border: 1px solid var(--rule); }
 /* ── Cards ── */
 .card { background: var(--surface); border: 1px solid var(--rule); padding: 32px 28px; border-radius: 12px; transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s; }
@@ -82,15 +82,13 @@ h4 { font-size: 18px; letter-spacing: 0.02em; }
 /* ── Reviews ── */
 .reviews { padding: 96px 0; background: var(--surface); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
 .reviews-head { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: end; margin-bottom: 48px; }
-.reviews-head .meter { display: flex; align-items: baseline; gap: 18px; }
+.reviews-head .meter { display: flex; align-items: baseline; gap: 14px; justify-content: end; }
 .reviews-head .meter .score { font-family: var(--heading-stack); font-size: 84px; line-height: 1; color: var(--ink); }
-.reviews-head .meter .stars { color: var(--ink); letter-spacing: 0.25em; font-size: 22px; }
-.reviews-head .meter .ct { color: var(--muted); font-size: 13px; display: block; margin-top: 6px; }
+.reviews-head .meter .ct { color: var(--muted); font-size: 13px; display: block; margin-top: 6px; text-transform: uppercase; letter-spacing: .14em; }
 .reviews-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
-.review { background: var(--surface); border: 1px solid var(--rule); padding: 32px; display: flex; flex-direction: column; gap: 14px; }
-.review .stars-row { color: var(--ink); letter-spacing: 0.25em; font-size: 14px; }
-.review blockquote { font-family: var(--heading-stack); font-size: 18px; line-height: 1.4; color: var(--ink); font-style: italic; }
-.review .who { padding-top: 14px; border-top: 1px solid var(--rule); margin-top: auto; display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--muted); }
+.review { background: var(--surface); border: 1px solid var(--rule); padding: 32px; display: flex; flex-direction: column; gap: 18px; }
+.review p { font-family: var(--heading-stack); font-size: 18px; line-height: 1.45; color: var(--ink); font-style: italic; }
+.review cite { padding-top: 14px; border-top: 1px solid var(--rule); margin-top: auto; font-size: 13px; color: var(--muted); }
 .review .who b { color: var(--ink); font-family: var(--heading-stack); font-weight: ${t.headingWeight}; }
 /* ── FAQ ── */
 .faq { padding: 96px 0; }

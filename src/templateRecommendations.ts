@@ -9,7 +9,7 @@ export interface TemplateRecommendation {
 }
 
 const CATEGORY_TERMS: Record<BusinessCategory, string[]> = {
-  "service-trade": ["service", "services", "trust", "utility", "professional", "compliance", "local"],
+  "service-trade": ["service", "services", "trust", "professional", "local", "crafted", "editorial", "organic", "photograph", "reassuring"],
   professional: ["law", "firms", "professional", "authoritative", "consulting", "trust"],
   hospitality: ["hospitality", "food", "beverage", "restaurant", "bar", "hotel", "nightclub", "events", "warm", "luxury"],
   retail: ["retail", "shop", "e-commerce", "boutique", "lifestyle", "dtc", "products"],
@@ -29,7 +29,8 @@ export function rankTemplatesForSite(
   const pages = classifyPages(site);
   const pageLabels = new Set(pages.map((page) => page.label));
   const terms = CATEGORY_TERMS[industry.category];
-  const hasStrongImagery = site.allImages.length >= Math.max(3, site.pages.length);
+  const visualImages = site.allImages.filter((image) => isUsableVisualImage(image));
+  const hasStrongImagery = visualImages.length >= Math.max(3, Math.ceil(site.pages.length / 2));
   const hasManyPages = site.pages.length >= 5;
 
   return templates
@@ -76,6 +77,17 @@ export function rankTemplatesForSite(
         score += 10;
         reasons.push("Source has enough imagery to support a visually led direction.");
       }
+      if (industry.category === "service-trade" && hasStrongImagery && /editorial|organic|prestige|hospitality|atmospheric|glass|sculptural/.test(haystack)) {
+        score += 22;
+        reasons.push("Local service source has real photography, so favor a more bespoke visual system over generic utility layout.");
+      }
+      if (industry.category === "service-trade" && hasStrongImagery && /clean utility|utility|dense|saas|technical|data grid/.test(haystack)) {
+        score -= 18;
+      }
+      if (hasStrongImagery && template.typography.heading === template.typography.body) {
+        score -= 6;
+      }
+
       if (hasManyPages && /grid|utility|saas|technical|system|dense/.test(haystack)) {
         score += 8;
         reasons.push("Source has enough page depth for a structured system layout.");
@@ -94,4 +106,11 @@ export function rankTemplatesForSite(
     })
     .sort((a, b) => b.score - a.score || a.templateName.localeCompare(b.templateName))
     .slice(0, 3);
+}
+
+function isUsableVisualImage(image: ScrapedSite["allImages"][number]): boolean {
+  const haystack = `${image.src} ${image.alt}`.toLowerCase();
+  if (/\.(svg|ico)(\?|$)/.test(image.src.toLowerCase())) return false;
+  if (/(logo|mark|icon|shape|pattern|sprite|check|badge|favicon)/.test(haystack)) return false;
+  return image.role !== "logo";
 }

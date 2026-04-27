@@ -120,6 +120,8 @@ export interface Redesign {
     tagline: string;
     voice: string;
     socials: BrandTokens["socials"];
+    phones?: string[];
+    emails?: string[];
   };
   templateId: string;
   palette: DesignTemplate["palette"];

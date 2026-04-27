@@ -68,6 +68,7 @@ export function buildLocalRedesign(
 
   const pages: RedesignPage[] = safePagePlans.map((plan, index) => {
     const sourcePage = getSourcePage(site, plan.sourcePageRefs[0]);
+    const usedImageSrcs = new Set<string>();
     const baseSections = plan.sectionPlan.map((sectionPlan, sectionIndex) =>
       buildSection(sectionPlan.kind, {
         site,
@@ -77,6 +78,7 @@ export function buildLocalRedesign(
         pageIndex: index,
         sectionIndex,
         imageRole: sectionPlan.imageRole,
+        usedImageSrcs,
         copyBrief: sectionPlan.copyBrief,
         intent: sectionPlan.intent,
       }),
@@ -94,12 +96,17 @@ export function buildLocalRedesign(
     };
   });
 
+  const brandName = bestBrandName(site);
+  const brandTagline = bestTagline(site);
+
   return {
     brand: {
-      name: clean(site.brand.name) || "Client Site",
-      tagline: clean(site.brand.tagline) || firstParagraph(site) || "A clearer, faster web presence.",
+      name: brandName,
+      tagline: brandTagline,
       voice: clean(blueprint.brandVoice) || template.mood.join(", "),
       socials: site.brand.socials,
+      phones: site.brand.phones,
+      emails: site.brand.emails,
     },
     templateId: template.id,
     palette: template.palette,
@@ -110,7 +117,6 @@ export function buildLocalRedesign(
     chartData: chartDataFor(site, pages),
   };
 }
-
 async function writePreviewFiles(
   previewDir: string,
   redesign: Redesign,
@@ -175,19 +181,18 @@ function buildSection(
     pageIndex: number;
     sectionIndex: number;
     imageRole?: "hero" | "content" | "logo";
+    usedImageSrcs?: Set<string>;
     copyBrief: string;
     intent: string;
   },
 ): RedesignSection {
-  const { site, sourcePage, pageTitle, pageIndex, sectionIndex, imageRole } = context;
+  const { site, sourcePage, pageTitle, pageIndex, sectionIndex, imageRole, usedImageSrcs } = context;
   const paragraphs = usefulParagraphs(sourcePage, site);
   const headings = usefulHeadings(sourcePage, site);
   const cta = bestCta(sourcePage, site);
-  const image = pickImage(site, imageRole || (kind === "hero" ? "hero" : "content"));
-  const galleryImages = pickImages(site, 6).map((img) => img.src);
-
   switch (kind) {
-    case "hero":
+    case "hero": {
+      const image = pickImage(site, imageRole || "hero", usedImageSrcs);
       return {
         kind,
         subheading: pageIndex === 0 ? site.brand.name : pageTitle,
@@ -197,27 +202,30 @@ function buildSection(
         ctaHref: "contact.html",
         imageUrl: image?.src,
       };
+    }
     case "feature-grid":
       return {
         kind,
-        heading: pageIndex === 0 ? "What visitors need to know" : `${pageTitle} highlights`,
+        heading: pageIndex === 0 ? servicesHeading(site) : `${pageTitle} highlights`,
         subheading: trimSentence(sourcePage.metaDescription || site.brand.tagline, 180),
         items: featureItems(headings, paragraphs),
       };
-    case "image-split":
+    case "image-split": {
+      const image = pickImage(site, imageRole || "content", usedImageSrcs);
       return {
         kind,
-        heading: headings[0] || "Built around the real source content",
+        heading: headings[0] || `Inside ${bestBrandName(site)}`,
         body: trimSentence(paragraphs[sectionIndex] || paragraphs[0] || site.brand.tagline, 260),
         ctaLabel: cta,
         ctaHref: "contact.html",
         imageUrl: image?.src,
         alignment: sectionIndex % 2 === 0 ? "left" : "right",
       };
+    }
     case "stats":
       return {
         kind,
-        heading: "Signals pulled from the original site",
+heading: "What we found",
         items: [
           { value: String(site.pages.length), label: "Pages reviewed" },
           { value: String(site.allImages.length), label: "Images available" },
@@ -234,7 +242,7 @@ function buildSection(
     case "reviews":
       return {
         kind,
-        heading: "Source-backed proof",
+        heading: `Why customers choose ${bestBrandName(site)}`,
         subheading: proofSummary(site),
         items: proofItems(sourcePage, site),
       };
@@ -243,24 +251,26 @@ function buildSection(
         kind,
         items: marqueeItems(sourcePage, site),
       };
-    case "gallery":
+    case "gallery": {
+      const galleryImages = pickImages(site, 6, usedImageSrcs).map((img) => img.src);
       return {
         kind,
         heading: "Real imagery from the source site",
         imageUrls: galleryImages,
       };
+    }
     case "logos":
       return {
         kind,
-        heading: "Core capabilities",
+heading: "Services",
         items: featureItems(headings, paragraphs).map((item) => ({ label: item.title })),
       };
     case "pricing":
       return {
         kind,
-        heading: "Transparent next steps",
+heading: "How it works",
         items: [
-          { label: "1", value: "Assess", body: "Start with a clear diagnosis and source-backed explanation." },
+{ label: "1", value: "Assess", body: "Start with a clear diagnosis and explanation." },
           { label: "2", value: "Approve", body: "Review options before committing to the work." },
           { label: "3", value: "Resolve", body: "Complete the service and leave a simple path for follow-up." },
         ],
@@ -293,7 +303,7 @@ function buildSection(
     default:
       return {
         kind: "cta",
-        heading: pageIndex === 2 ? "Ready to reach out?" : `Bring ${site.brand.name} into sharper focus`,
+        heading: pageIndex === 2 ? `Ready to schedule with ${bestBrandName(site)}?` : `Talk with ${bestBrandName(site)}` ,
         subheading: contactLine(site, sourcePage),
         ctaLabel: cta,
         ctaHref: "contact.html",
@@ -386,6 +396,44 @@ function emptyPage(rootUrl: string): ScrapedPage {
   };
 }
 
+function bestBrandName(site: ScrapedSite): string {
+  const generic = /^(residential|commercial|local|trusted|expert|professional|licensed|affordable|reliable|best)\b|\b(experts?|services?|solutions?|professionals?)$/i;
+  const candidates = [
+    site.brand.name,
+    ...site.pages.flatMap((page) => splitTitleCandidates(page.title)),
+    hostNameCandidate(site.rootUrl),
+  ]
+    .map(clean)
+    .filter((name) => name.length >= 3 && name.length <= 60);
+  return candidates.find((name) => !generic.test(name)) || candidates[0] || "Client Site";
+}
+
+function splitTitleCandidates(title: string): string[] {
+  return clean(title)
+    .split(/\s+[|—–-]\s+/)
+    .map((part) => part.replace(/^(home|contact|about|services?)\s*/i, "").trim())
+    .filter(Boolean);
+}
+
+function hostNameCandidate(rootUrl: string): string {
+  try {
+    const host = new URL(rootUrl).hostname.replace(/^www\./, "");
+    const label = host.split(".")[0] || host;
+    return label.replace(/[-_]+/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+  } catch {
+    return "";
+  }
+}
+
+function bestTagline(site: ScrapedSite): string {
+  return clean(site.brand.tagline) || clean(site.pages[0]?.metaDescription) || firstParagraph(site);
+}
+
+function servicesHeading(site: ScrapedSite): string {
+  const serviceHeading = site.pages.flatMap((page) => page.h2).map(clean).find((heading) => /service|repair|plumb|install|drain|water/i.test(heading));
+  return serviceHeading || `Services from ${bestBrandName(site)}`;
+}
+
 function heroHeading(page: ScrapedPage, site: ScrapedSite, fallback: string): string {
   return clean(page.h1[0]) || clean(page.title) || clean(site.brand.tagline) || fallback;
 }
@@ -418,7 +466,7 @@ function featureItems(headings: string[], paragraphs: string[]): RedesignSection
   const titles = headings.length ? headings : ["Clear offer", "Real proof", "Easy next step"];
   return titles.slice(0, 6).map((title, index) => ({
     title,
-    body: trimSentence(paragraphs[index] || paragraphs[0] || "A concise source-backed proof point for this part of the business.", 180),
+body: trimSentence(paragraphs[index] || paragraphs[0] || "A concise proof point for this part of the business.", 180),
   }));
 }
 
@@ -427,44 +475,41 @@ function faqItems(page: ScrapedPage, site: ScrapedSite): RedesignSection["items"
   const email = site.brand.emails[0];
   return [
     {
-      title: "What does this business do?",
+      title: "What services are available?",
       body: trimSentence(page.metaDescription || site.brand.tagline || firstParagraph(site), 180),
     },
     {
-      title: "How do visitors get started?",
-      body: phone ? `Call ${phone} or use the contact form to request the next step.` : "Use the contact form to request the next step.",
+      title: "How do I get help?",
+      body: phone ? `Call ${phone} to talk through the job and next available appointment.` : "Use the contact form to share the job details and preferred timing.",
     },
     {
-      title: "Is the copy based on the original site?",
-      body: "Yes. The redesign reuses scraped headings, calls to action, contact details, and body copy patterns from the source site.",
+      title: "What should I expect?",
+      body: "A clear conversation about the issue, the recommended next step, and what happens before work begins.",
     },
-    ...(email ? [{ title: "Is email available?", body: `The source site lists ${email} as a contact path.` }] : []),
+    ...(email ? [{ title: "Can I email instead?", body: `Yes. ${email} is listed as an email contact path.` }] : []),
   ];
 }
 
 function proofSummary(site: ScrapedSite): string {
-  const parts = [
-    `${site.pages.length} source ${site.pages.length === 1 ? "page" : "pages"} reviewed`,
-    site.brand.socials.length ? `${site.brand.socials.length} social ${site.brand.socials.length === 1 ? "profile" : "profiles"}` : "",
-    site.brand.phones.length || site.brand.emails.length ? "contact paths captured" : "",
-  ].filter(Boolean);
-  return parts.join(" · ");
+  const contact = site.brand.phones.length || site.brand.emails.length ? "direct contact available" : "contact details on request";
+  return `${contact} · ${site.pages.length} pages of service context`;
 }
 
 function proofItems(page: ScrapedPage, site: ScrapedSite): RedesignSection["items"] {
+  const headings = usefulHeadings(page, site);
   const paragraphItems = usefulParagraphs(page, site).slice(0, 3).map((body, index) => ({
-    title: index === 0 ? "Source copy signal" : `Source proof ${index + 1}`,
+    title: headings[index] || ["Clear communication", "Reliable service", "Respect for the home"][index] || "Service detail",
     body,
-    label: page.title || site.brand.name,
+    label: bestBrandName(site),
   }));
   const socialItems = site.brand.socials.slice(0, 2).map((social) => ({
-    title: `${social.platform} presence`,
-    body: `The source site links to ${social.platform}, preserving a visitor trust path in the generated handoff.`,
+    title: `${social.platform} updates`,
+    body: `${bestBrandName(site)} links to ${social.platform} for another way to check the business before reaching out.`,
     label: social.platform,
   }));
   const contactItems = [site.brand.phones[0], site.brand.emails[0]].filter(Boolean).slice(0, 1).map((contact) => ({
-    title: "Direct contact path",
-    body: `The source site exposes ${contact} as a direct conversion path.`,
+    title: "Direct contact",
+    body: `${contact} is available as a direct path to the business.`,
     label: "Contact",
   }));
   return [...paragraphItems, ...socialItems, ...contactItems].slice(0, 6);
@@ -537,10 +582,10 @@ function chartDataFor(site: ScrapedSite, pages: RedesignPage[]): Redesign["chart
 
 function bestCta(page: ScrapedPage, site: ScrapedSite): string {
   const candidates = [
-    ...page.ctas,
-    ...site.pages.flatMap((p) => p.ctas),
-    ...page.links.map((link) => link.label),
-    ...site.pages.flatMap((p) => p.links.map((link) => link.label)),
+    ...(page.ctas || []),
+    ...site.pages.flatMap((p) => p.ctas || []),
+    ...(page.links || []).map((link) => link.label),
+    ...site.pages.flatMap((p) => (p.links || []).map((link) => link.label)),
   ]
     .map(clean)
     .filter(Boolean);
@@ -571,25 +616,71 @@ function contactLine(site: ScrapedSite, page: ScrapedPage): string {
   return trimSentence(page.paragraphs[0] || site.brand.tagline || "Share a few details and the team can follow up.", 180);
 }
 
-function pickImage(site: ScrapedSite, role: "hero" | "content" | "logo"): ScrapedImage | undefined {
-  const candidates = site.allImages.filter((image) => role === "logo" ? image.role === "logo" : image.role !== "logo");
-  if (role === "hero") {
-    return candidates.find((image) => image.role === "hero") || largestImage(candidates) || site.allImages[0];
+function pickImage(
+  site: ScrapedSite,
+  role: "hero" | "content" | "logo",
+  usedImageSrcs?: Set<string>,
+): ScrapedImage | undefined {
+  if (role === "logo") {
+    const image = site.allImages.find((candidate) => candidate.role === "logo") || rankVisualImages(site.allImages)[0];
+    markImageUsed(image, usedImageSrcs);
+    return image;
   }
-  if (role === "content") {
-    return candidates.find((image) => image.role === "content") || candidates.find((image) => image.role === "hero") || largestImage(candidates) || site.allImages[0];
-  }
-  return site.allImages.find((image) => image.role === "logo") || site.allImages[0];
+
+  const ranked = rankVisualImages(site.allImages);
+  const unused = ranked.filter((image) => !usedImageSrcs?.has(image.src));
+  const candidates = unused.length ? unused : ranked;
+  const image = role === "hero"
+    ? candidates.find((candidate) => candidate.role === "hero" && visualImageScore(candidate) >= 40) || candidates[0]
+    : candidates.find((candidate) => candidate.role === "content") || candidates[0];
+  markImageUsed(image, usedImageSrcs);
+  return image;
+}
+
+function markImageUsed(image: ScrapedImage | undefined, usedImageSrcs?: Set<string>): void {
+  if (image) usedImageSrcs?.add(image.src);
+}
+
+function rankVisualImages(images: ScrapedImage[]): ScrapedImage[] {
+  return Array.from(new Map(images.map((image) => [image.src, image])).values())
+    .map((image, index) => ({ image, score: visualImageScore(image), index }))
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .map((entry) => entry.image);
+}
+
+function visualImageScore(image: ScrapedImage): number {
+  const src = image.src.toLowerCase();
+  const alt = clean(image.alt).toLowerCase();
+  const area = (image.width || 0) * (image.height || 0);
+  let score = 0;
+
+  if (/\.(jpe?g|webp|png)(\?|$)/.test(src)) score += 30;
+  if (/\.(svg|ico)(\?|$)/.test(src)) score -= 80;
+  if (image.role === "content") score += 35;
+  if (image.role === "hero") score += 20;
+  if (image.role === "og") score += 8;
+  if (image.role === "logo") score -= 80;
+  if (area >= 250_000) score += 35;
+  else if (area >= 100_000) score += 20;
+  else if (area > 0 && area < 40_000) score -= 35;
+  if (/(photo|plumber|technician|customer|hand|pipe|sink|water heater|service|repair|room|food|team|work)/.test(`${src} ${alt}`)) score += 25;
+  if (/(logo|mark|icon|shape|pattern|sprite|check|badge|favicon)/.test(`${src} ${alt}`)) score -= 70;
+  return score;
 }
 
 function largestImage(images: ScrapedImage[]): ScrapedImage | undefined {
-  return images
+  return rankVisualImages(images)[0] || images
     .filter((image) => image.width || image.height)
     .sort((a, b) => ((b.width || 0) * (b.height || 0)) - ((a.width || 0) * (a.height || 0)))[0];
 }
 
-function pickImages(site: ScrapedSite, limit: number): ScrapedImage[] {
-  return Array.from(new Map(site.allImages.map((image) => [image.src, image])).values()).slice(0, limit);
+function pickImages(site: ScrapedSite, limit: number, usedImageSrcs?: Set<string>): ScrapedImage[] {
+  const ranked = rankVisualImages(site.allImages);
+  const unused = ranked.filter((image) => !usedImageSrcs?.has(image.src));
+  const selected = (unused.length ? unused : ranked).slice(0, limit);
+  selected.forEach((image) => markImageUsed(image, usedImageSrcs));
+  return selected;
 }
 
 function uniqueSlug(slug: string, seen: Set<string>): string {

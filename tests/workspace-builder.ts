@@ -14,6 +14,8 @@ import {
   loadWorkspaceSite,
   resolveWorkspace,
 } from "../src/workspaces.ts";
+import { MIN_CLIENT_REBUILD_CRITIQUE_ROUNDS, CLIENT_REBUILD_CRITIQUE_ROUNDS } from "../src/clientRebuildMethod.ts";
+import { pageHTML } from "../src/render.tsx";
 import { rankTemplatesForSite } from "../src/templateRecommendations.ts";
 
 interface TestResult {
@@ -204,14 +206,14 @@ const RICH_SITE: ScrapedSite = {
   try {
     await test("fallback blueprint has 3 page plans and content warnings array", () => {
       const blueprint = createFallbackBlueprint(SITE, template);
-      assert(blueprint.pagePlan.length === 3, `pages=${blueprint.pagePlan.length}`);
+      assert(blueprint.pagePlan.length >= 3, `pages=${blueprint.pagePlan.length}`);
       assert(Array.isArray(blueprint.contentWarnings), "missing warnings");
       assert(blueprint.pagePlan.every((p) => p.sectionPlan.length >= 3), "missing section plans");
     });
 
     await test("invalid model blueprint falls back without raw invalid shape", () => {
       const parsed = parseBuildBlueprintOrFallback({ pages: [{ title: "bad" }] }, SITE, template);
-      assert(parsed.blueprint.pagePlan.length === 3, `pages=${parsed.blueprint.pagePlan.length}`);
+      assert(parsed.blueprint.pagePlan.length >= 3, `pages=${parsed.blueprint.pagePlan.length}`);
       assert(parsed.usedFallback === true, "did not mark fallback");
       assert(parsed.warnings.some((w) => w.includes("Invalid blueprint")), parsed.warnings.join(" | "));
     });
@@ -226,20 +228,46 @@ const RICH_SITE: ScrapedSite = {
     await test("local builder returns complete redesign pages", () => {
       const blueprint = createFallbackBlueprint(SITE, template);
       const redesign = buildLocalRedesign(SITE, template, blueprint);
-      assert(redesign.pages.length === 3, `pages=${redesign.pages.length}`);
+      assert(redesign.pages.length >= 3, `pages=${redesign.pages.length}`);
       for (const page of redesign.pages) {
-        assert(Array.isArray(page.nav) && page.nav.length === 3, `${page.slug} nav`);
+        assert(Array.isArray(page.nav) && page.nav.length >= 3, `${page.slug} nav`);
         assert(Array.isArray(page.sections) && page.sections.length >= 3, `${page.slug} sections`);
         assert(page.sections.every((s) => typeof s.kind === "string"), `${page.slug} bad section kind`);
       }
     });
 
+    await test("fallback blueprint ignores duplicate home pages and recognizes residential service pages", () => {
+      const duplicatedHomeSite: ScrapedSite = {
+        ...SITE,
+        pages: [
+          SITE.pages[0],
+          { ...SITE.pages[0], url: "https://example-plumbing.test/", path: "/" },
+          SITE.pages[2],
+          {
+            ...SITE.pages[1],
+            url: "https://example-plumbing.test/residential",
+            path: "/residential",
+            title: "Residential Plumbing Services",
+          },
+        ],
+      };
+      const blueprint = createFallbackBlueprint(duplicatedHomeSite, template);
+      const titles = blueprint.pagePlan.map((plan) => plan.title);
+      const slugs = blueprint.pagePlan.map((plan) => plan.slug);
+      assert(titles[0] === "Home", `first=${titles[0]}`);
+      assert(titles.includes("Services"), `missing Services in ${titles.join(",")}`);
+      assert(slugs.includes("home"), `missing home in ${slugs.join(",")}`);
+      assert(slugs.includes("services"), `missing services in ${slugs.join(",")}`);
+      assert(blueprint.pagePlan.length >= 4, `pages=${blueprint.pagePlan.length}`);
+      const servicePlan = blueprint.pagePlan.find((p) => p.slug === "services");
+      assert(servicePlan && servicePlan.sourcePageRefs.includes(3), `service source=${servicePlan?.sourcePageRefs.join(",")}`);
+    });
     await test("fallback blueprint expands beyond three pages for rich source inventory", () => {
       const blueprint = createFallbackBlueprint(RICH_SITE, template);
       assert(blueprint.pagePlan.length > 3, `pages=${blueprint.pagePlan.length}`);
       assert(blueprint.pagePlan.length <= 12, `pages=${blueprint.pagePlan.length}`);
       assert(blueprint.pagePlan.some((p) => p.slug === "menu"), blueprint.pagePlan.map((p) => p.slug).join(","));
-      assert(blueprint.pagePlan.some((p) => p.slug === "events"), blueprint.pagePlan.map((p) => p.slug).join(","));
+      assert(blueprint.pagePlan.some((p) => p.slug === "gallery"), blueprint.pagePlan.map((p) => p.slug).join(","));
     });
 
     await test("local builder computes truthful metrics from scrape depth", () => {
@@ -288,13 +316,51 @@ const RICH_SITE: ScrapedSite = {
       assert(resolved.dir.startsWith(rootDir), resolved.dir);
       await stat(path.join(resolved.contentDir, "scraped-data.json"));
     });
+
+    await test("methodology constants reflect skill-derived critique rounds", () => {
+      assert(CLIENT_REBUILD_CRITIQUE_ROUNDS.length === 3, `rounds=${CLIENT_REBUILD_CRITIQUE_ROUNDS.length}`);
+      assert(CLIENT_REBUILD_CRITIQUE_ROUNDS[0].itemRange[0] === 5 && CLIENT_REBUILD_CRITIQUE_ROUNDS[0].itemRange[1] === 9, `r1=${JSON.stringify(CLIENT_REBUILD_CRITIQUE_ROUNDS[0].itemRange)}`);
+      assert(CLIENT_REBUILD_CRITIQUE_ROUNDS[1].itemRange[0] === 3 && CLIENT_REBUILD_CRITIQUE_ROUNDS[1].itemRange[1] === 6, `r2=${JSON.stringify(CLIENT_REBUILD_CRITIQUE_ROUNDS[1].itemRange)}`);
+      assert(CLIENT_REBUILD_CRITIQUE_ROUNDS[2].itemRange[0] === 1 && CLIENT_REBUILD_CRITIQUE_ROUNDS[2].itemRange[1] === 4, `r3=${JSON.stringify(CLIENT_REBUILD_CRITIQUE_ROUNDS[2].itemRange)}`);
+    });
+
+    await test("rendered HTML includes baseline features from build-baseline", async () => {
+      const blueprint = createFallbackBlueprint(SITE, template);
+      const redesign = buildLocalRedesign(SITE, template, blueprint);
+      const html = pageHTML(redesign.pages[0], template, redesign);
+      assert(html.includes('<a class="skip-link" href="#main">Skip to content</a>'), "missing skip-link");
+      assert(html.includes('<main id="main">'), "missing main#id=main");
+      assert(html.includes('class="menu-toggle"'), "missing mobile menu button");
+      assert(html.includes('aria-expanded="false"'), "missing aria-expanded");
+      assert(html.includes('aria-controls="primary-nav"'), "missing aria-controls");
+      assert(html.includes('prefers-reduced-motion'), "missing reduced-motion guard");
+      assert(html.includes('IntersectionObserver'), "missing scroll-reveal script");
+    });
+
+    await test("rendered contact form includes mailto fallback when email exists", async () => {
+      const blueprint = createFallbackBlueprint(SITE, template);
+      const redesign = buildLocalRedesign(SITE, template, blueprint);
+      const contactPage = redesign.pages.find((p) => p.slug === "contact") || redesign.pages[redesign.pages.length - 1];
+      const html = pageHTML(contactPage, template, redesign);
+      assert(html.includes('action="mailto:'), "missing mailto fallback");
+      assert(html.includes('method="post"'), "missing form method");
+    });
+
+    await test("no client-facing leak strings in generated output", () => {
+      const blueprint = createFallbackBlueprint(SITE, template);
+      const redesign = buildLocalRedesign(SITE, template, blueprint);
+      const allText = redesign.pages.flatMap((p) => p.sections.map((s) => [s.heading, s.subheading, s.body, s.ctaLabel].join(" "))).join(" ").toLowerCase();
+      assert(!allText.includes("signals pulled"), "leak: signals pulled");
+      assert(!allText.includes("core capabilities"), "leak: core capabilities");
+      assert(!allText.includes("transparent next steps"), "leak: transparent next steps");
+      assert(!allText.includes("source-backed"), "leak: source-backed");
+      assert(!allText.includes("static export"), "leak: static export");
+    });
   } finally {
     await rm(rootDir, { recursive: true, force: true });
   }
-
   const pass = results.filter((r) => r.pass).length;
   const fail = results.filter((r) => !r.pass).length;
-  console.log("\n=== WORKSPACE BUILDER TEST RESULTS ===");
   for (const r of results) {
     if (r.pass) console.log(`  PASS  ${r.name}`);
     else console.log(`  FAIL  ${r.name}\n         ${r.detail}`);

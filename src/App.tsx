@@ -97,6 +97,10 @@ export default function App() {
       }
       setWorkspaceId(j.workspaceId as string);
       setSiteSummary(j.siteSummary as SiteSummary);
+      const recommendedTemplateId = (j.siteSummary as SiteSummary).recommendations?.[0]?.templateId;
+      if (recommendedTemplateId && DESIGN_TEMPLATES.some((template) => template.id === recommendedTemplateId)) {
+        setTemplateId(recommendedTemplateId);
+      }
       setExportUrl(null);
       setRedesign(null);
       setStep("choose-template");

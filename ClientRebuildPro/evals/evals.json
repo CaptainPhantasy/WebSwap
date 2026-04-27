@@ -1,0 +1,17 @@
+{
+  "skill_name": "ClientSiteOverhaul",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I've got a small client — Simple Man Plumbing in Indianapolis (simplemanplumbing.net). Their current site is on Webflow with a generic BRIX template and they want me to bring them three completely different rebuild directions to choose between. Don't build the full sites yet — walk me through your plan: how you'd refresh your understanding of current design trends first, what you'd scrape and verify from their existing site, and what specific clarifying questions you'd ask the client before committing to the three directions.",
+      "expected_output": "A structured plan covering: (a) Phase 0 trend refresh — specific live-web searches the agent will run; (b) Phase 1 discovery — what to extract from the scrape AND what to re-verify against the live site (phone, email, hours, license, owner); (c) Phase 2 strategy — three concrete proposed direction options with palette/font/mood for each, plus a page-set proposal. The plan should NOT just paraphrase the SKILL.md — it should engage with this specific client (Indianapolis residential plumber) and propose direction options that fit a trades business.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Friend of mine runs a craft cocktail bar in Brooklyn called The Long Provincial. Their site (longprovincial.com) is a single-page Squarespace from 2020 — looks like every other restaurant. She wants to see what a real overhaul could look like. Plan out three distinct rebuild directions for me — I want to see your Phase 0 trend research and the three direction proposals with palette, fonts, and motion language for each. Pages should be appropriate for a cocktail bar, not a service business.",
+      "expected_output": "Plan that adapts the skill to the hospitality industry: (a) Phase 0 with searches grounded in current restaurant/hospitality design trends; (b) page set adapted to a cocktail bar (not 'Service Areas' — likely Home/Drinks or Menu/About/Visit/Reservations); (c) three direction proposals with mood, palette, font pairing, motion idiom, photography style — distinct from each other AND appropriate for a cocktail bar. Should NOT default to plumber/contractor language.",
+      "files": []
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<!--
+  page-template.html — fillable starter for any page in any version.
+  Replace placeholders in [BRACKETS]. Delete sections you don't need on this
+  particular page. The baseline (skip-link, JSON-LD, mobile nav, emergency
+  band, owner identity in footer, social pills, mailto fallback in form,
+  scroll-reveal script) is non-negotiable on every page — keep all of it.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>[PAGE TITLE] — [BRAND]</title>
+  <meta name="description" content="[140-160 char page-specific description]">
+
+  <link rel="icon" type="image/jpeg" href="../assets/[favicon].jpg">
+  <link rel="apple-touch-icon" href="../assets/[favicon].jpg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=[DISPLAY]&family=[BODY]&family=JetBrains+Mono&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "[Plumber|Electrician|Restaurant|LegalService|...]",
+    "name": "[BRAND]",
+    "description": "[Tagline / short description]",
+    "url": "[https://www.client.example/]",
+    "telephone": "+1-[10 digits]",
+    "email": "[email]",
+    "image": "[absolute URL to a hero photo]",
+    "priceRange": "$$",
+    "areaServed": ["[city1]", "[city2]"],
+    "openingHoursSpecification": [
+      {"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday"],"opens":"08:00","closes":"17:00"}
+    ],
+    "aggregateRating": {"@type":"AggregateRating","ratingValue":"4.9","reviewCount":"127"}
+  }
+  </script>
+</head>
+<body>
+
+  <!-- =========== Skip link (always first body element) =========== -->
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- =========== Emergency / urgency band =========== -->
+  <div class="emergency-bar">
+    <div class="wrap">
+      <span class="emer-left"><span class="pulse"></span>[Emergency-mode line of copy]</span>
+      <a href="tel:[10digits]">[Emergency line] · ([XXX]) XXX-XXXX</a>
+    </div>
+  </div>
+
+  <!-- =========== Utility bar with phone + email =========== -->
+  <div class="utility">
+    <div class="wrap">
+      <div>[Service-area teaser: City1 · City2 · City3]</div>
+      <div>
+        <span>[Schedule a visit:]</span>
+        <span class="dot"></span>
+        <a href="tel:[10digits]">([XXX]) XXX-XXXX</a>
+        <span class="dot"></span>
+        <a href="mailto:[email]">[email]</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========== Masthead with mobile menu =========== -->
+  <header class="masthead">
+    <div class="wrap">
+      <a href="index.html" class="wordmark">
+        <span class="name">[BRAND]</span>
+        <span class="est">[Tagline] · [City]</span>
+      </a>
+
+      <button class="menu-toggle" aria-expanded="false" aria-controls="primary-nav"
+              onclick="const n=document.getElementById('primary-nav');n.classList.toggle('open');this.setAttribute('aria-expanded',n.classList.contains('open'));">
+        Menu <span class="bars"><span></span></span>
+      </button>
+
+      <nav id="primary-nav">
+        <a href="index.html" class="[current?]">Home</a>
+        <a href="services.html" class="[current?]">Services</a>
+        <a href="areas.html" class="[current?]">Service Areas</a>
+        <a href="about.html" class="[current?]">About</a>
+        <a href="contact.html" class="[current?]">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- =========== Page-specific content goes here =========== -->
+    <!--
+      For HOME: hero / about teaser / 3-service grid / sourced reviews /
+                before-after gallery / pull quote / areas teaser / FAQ / CTA banner
+
+      For SERVICES: page head / pricing transparency strip / 3 service rows /
+                    CTA banner
+
+      For AREAS: page head / SVG coverage map / area cards grid / coverage stats /
+                 CTA banner
+
+      For ABOUT: page head / owner block (portrait + signature + license) /
+                 editorial about copy / values rail / process timeline / CTA
+
+      For CONTACT: page head / form (with mailto fallback + thank-you panel +
+                   trust pills) / direct contact details / hours
+    -->
+  </main>
+
+  <!-- =========== Footer =========== -->
+  <footer class="colophon">
+    <div class="wrap">
+      <div class="brand-block">
+        <span class="name">[BRAND]</span>
+        <p>"[Tagline]" [Description sentence].</p>
+      </div>
+
+      <div>
+        <h5>Practice</h5>
+        <ul>
+          <li><a href="services.html">Services</a></li>
+          <li><a href="about.html">About</a></li>
+          <li><a href="areas.html">Service Areas</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h5>Reach Us</h5>
+        <ul>
+          <li><a href="tel:[10digits]">([XXX]) XXX-XXXX</a></li>
+          <li><a href="mailto:[email]">[email]</a></li>
+          <li><a href="contact.html">Contact form</a></li>
+        </ul>
+        <div class="social">
+          <a href="https://www.google.com/search?q=[BRAND]+[City]" rel="me">Google</a>
+          <a href="https://www.facebook.com/" rel="me">Facebook</a>
+          <a href="https://nextdoor.com/" rel="me">NextDoor</a>
+        </div>
+      </div>
+
+      <div>
+        <h5>Hours</h5>
+        <ul>
+          <li>Mon – Fri · 8 a.m. – 5 p.m.</li>
+          <li>By appointment, and Tuesdays in the office</li>
+          <li><b style="color:var(--accent);">Emergency line, anytime</b></li>
+        </ul>
+      </div>
+
+      <div class="legal">
+        <span>© 2026 [BRAND]. [LICENSE FORMAT]. All rights reserved.</span>
+        <span>[City1] · [City2] · [City3] · [City4] · [City5] · [City6]</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =========== Scroll reveals + IntersectionObserver =========== -->
+  <script>
+    (function(){
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduce) {
+        document.querySelectorAll('.reveal, .reveal-stagger').forEach(function(el){ el.classList.add('is-in'); });
+        return;
+      }
+      var io = new IntersectionObserver(function(entries){
+        entries.forEach(function(e){
+          if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
+        });
+      }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+      document.querySelectorAll('.reveal, .reveal-stagger').forEach(function(el){ io.observe(el); });
+
+      // For Idiom B (Workshop): number counters on viewport entry
+      var nio = new IntersectionObserver(function(entries){
+        entries.forEach(function(e){
+          if (!e.isIntersecting) return;
+          var el = e.target, target = el.getAttribute('data-count');
+          if (!/^\d+$/.test(target)) return;
+          target = parseInt(target, 10);
+          var suffix = el.getAttribute('data-suffix') || '';
+          var start = performance.now(), dur = 1300;
+          function step(t){
+            var p = Math.min(1, (t - start) / dur);
+            var v = Math.floor((1 - Math.pow(1-p, 3)) * target);
+            el.textContent = v + suffix;
+            if (p < 1) requestAnimationFrame(step);
+          }
+          requestAnimationFrame(step);
+          nio.unobserve(el);
+        });
+      }, { threshold: 0.5 });
+      document.querySelectorAll('[data-count]').forEach(function(el){ nio.observe(el); });
+    })();
+  </script>
+</body>
+</html>

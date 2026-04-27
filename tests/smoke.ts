@@ -449,7 +449,7 @@ const ALL_KINDS: SectionKind[] = [...SUPPORTED_SECTION_KINDS];
     assert(html.includes('<link rel="preconnect"'), "no preconnect");
     assert(html.includes("fonts.googleapis.com"), "no google fonts");
     assert(html.includes('href="styles.css"'), "no stylesheet link");
-    assert(html.includes("<main>") && html.includes("</main>"), "no main");
+    assert(html.includes('<main id="main">') && html.includes("</main>"), "no main");
     assert(html.includes("Acme Roasters"), "brand missing");
   });
 
