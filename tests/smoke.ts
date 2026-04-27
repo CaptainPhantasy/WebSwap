@@ -101,6 +101,8 @@ const ALL_KINDS: SectionKind[] = [
   "image-split",
   "stats",
   "quote",
+  "reviews",
+  "marquee",
   "gallery",
   "cta",
   "logos",
@@ -279,6 +281,10 @@ const ALL_KINDS: SectionKind[] = [
     assert(page.ctas.includes("Shop Beans"), JSON.stringify(page.ctas));
     assert(page.ctas.includes("Subscribe"), JSON.stringify(page.ctas));
   });
+  await test("extractPage: in-content links captured for crawl expansion", () => {
+    assert(page.links.some((link) => link.label === "Shop Beans" && link.source === "content"), JSON.stringify(page.links));
+    assert(page.links.some((link) => link.label === "Contact" && link.source === "nav"), JSON.stringify(page.links));
+  });
 
   // extractBrand
   const brand = extractBrand([page], FIXTURE_HTML);
@@ -389,7 +395,7 @@ const ALL_KINDS: SectionKind[] = [
 
   // Full 3-page redesign structure
   const mockRedesign: Redesign = {
-    brand: { name: "Acme Roasters", tagline: "Small-batch coffee.", voice: "warm, earnest" },
+    brand: { name: "Acme Roasters", tagline: "Small-batch coffee.", voice: "warm, earnest", socials: [] },
     templateId: t.id,
     palette: t.palette,
     typography: t.typography,
@@ -519,6 +525,44 @@ const ALL_KINDS: SectionKind[] = [
     const designSystem = await zip.file("DESIGN_SYSTEM.md")?.async("string");
     assert(typeof designSystem === "string" && designSystem.includes(t.layoutDNA), "missing design system handoff");
     assert(designSystem.includes("Template"), "missing template summary");
+  });
+
+  await test("buildExportZip: localizes image assets and removes remote image dependencies", async () => {
+    const zip = new JSZip();
+    await buildExportZip(zip, mockRedesign, t, async () => ({
+      bytes: Buffer.from("real image bytes"),
+      contentType: "image/jpeg",
+    }));
+    const names = Object.keys(zip.files).sort();
+    const idx = await zip.file("index.html")!.async("string");
+    const manifest = await zip.file("assets/image-manifest.json")?.async("string");
+    assert(names.some((name) => name.startsWith("assets/image-") && name.endsWith(".jpg")), `files: ${names.join(",")}`);
+    assert(typeof manifest === "string" && manifest.includes("https://cdn.example.com/img.jpg") && manifest.includes('"status": "localized"'), "missing image manifest");
+    assert(idx.includes('src="assets/image-'), "html did not reference local image assets");
+    assert(!idx.includes('src="https://cdn.example.com'), "remote image src remained in html");
+  });
+
+  await test("export HTML: renders reviews, marquee, and social proof links", async () => {
+    const rich: Redesign = {
+      ...mockRedesign,
+      brand: { ...mockRedesign.brand, socials: [{ platform: "Instagram", url: "https://instagram.com/acme" }] },
+      pages: mockRedesign.pages.map((p, i) =>
+        i === 0
+          ? {
+              ...p,
+              sections: [
+                mockSection("hero"),
+                { kind: "marquee", items: [{ label: "Small batch" }, { label: "Weekly roasting" }] },
+                { kind: "reviews", heading: "Proof from the source", items: [{ title: "Source-backed", body: "Every claim is grounded in scraped content.", label: "Verified" }] },
+              ],
+            }
+          : p,
+      ),
+    };
+    const html = pageHTML(rich.pages[0], t, rich);
+    assert(html.includes('class="marquee"'), "missing marquee section");
+    assert(html.includes('class="reviews"'), "missing reviews section");
+    assert(html.includes('href="https://instagram.com/acme"'), "missing social footer link");
   });
 
   // XSS: ensure user-controlled content in exported HTML is escaped

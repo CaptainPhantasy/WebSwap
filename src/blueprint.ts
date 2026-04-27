@@ -8,6 +8,8 @@ export const SECTION_KINDS = [
   "image-split",
   "stats",
   "quote",
+  "reviews",
+  "marquee",
   "gallery",
   "cta",
   "logos",

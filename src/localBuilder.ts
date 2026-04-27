@@ -66,7 +66,7 @@ export function buildLocalRedesign(
 
   const pages: RedesignPage[] = safePagePlans.map((plan, index) => {
     const sourcePage = getSourcePage(site, plan.sourcePageRefs[0]);
-    const sections = plan.sectionPlan.map((sectionPlan, sectionIndex) =>
+    const baseSections = plan.sectionPlan.map((sectionPlan, sectionIndex) =>
       buildSection(sectionPlan.kind, {
         site,
         template,
@@ -79,13 +79,16 @@ export function buildLocalRedesign(
         intent: sectionPlan.intent,
       }),
     );
+    const sections = index === 0
+      ? injectHomeConversionSections(ensureMinimumSections(baseSections, site, template, sourcePage), site, template, sourcePage)
+      : ensureMinimumSections(baseSections, site, template, sourcePage);
 
     return {
       slug: plan.slug,
       title: plan.title,
       metaDescription: metaDescriptionFor(site, sourcePage, plan.title),
       nav,
-      sections: ensureMinimumSections(sections, site, template, sourcePage),
+      sections,
     };
   });
 
@@ -94,6 +97,7 @@ export function buildLocalRedesign(
       name: clean(site.brand.name) || "Client Site",
       tagline: clean(site.brand.tagline) || firstParagraph(site) || "A clearer, faster web presence.",
       voice: clean(blueprint.brandVoice) || template.mood.join(", "),
+      socials: site.brand.socials,
     },
     templateId: template.id,
     palette: template.palette,
@@ -225,6 +229,18 @@ function buildSection(
         body: trimSentence(paragraphs[1] || paragraphs[0] || "Clear communication and dependable follow-through are the center of the experience.", 220),
         attribution: site.brand.name,
       };
+    case "reviews":
+      return {
+        kind,
+        heading: "Source-backed proof",
+        subheading: proofSummary(site),
+        items: proofItems(sourcePage, site),
+      };
+    case "marquee":
+      return {
+        kind,
+        items: marqueeItems(sourcePage, site),
+      };
     case "gallery":
       return {
         kind,
@@ -283,6 +299,42 @@ function buildSection(
   }
 }
 
+function injectHomeConversionSections(
+  sections: RedesignSection[],
+  site: ScrapedSite,
+  template: DesignTemplate,
+  sourcePage: ScrapedPage,
+): RedesignSection[] {
+  const complete = [...sections];
+  if (!complete.some((section) => section.kind === "marquee") && marqueeItems(sourcePage, site).length >= 2) {
+    const insertAt = Math.min(1, complete.length);
+    complete.splice(insertAt, 0, buildSection("marquee", {
+      site,
+      template,
+      sourcePage,
+      pageTitle: sourcePage.title || "Home",
+      pageIndex: 0,
+      sectionIndex: insertAt,
+      copyBrief: "Surface compact source signals.",
+      intent: "Reinforce trust and conversion context.",
+    }));
+  }
+  if (!complete.some((section) => section.kind === "reviews") && proofItems(sourcePage, site).length >= 2) {
+    const insertAt = Math.min(complete.length, 3);
+    complete.splice(insertAt, 0, buildSection("reviews", {
+      site,
+      template,
+      sourcePage,
+      pageTitle: sourcePage.title || "Home",
+      pageIndex: 0,
+      sectionIndex: insertAt,
+      copyBrief: "Render source-backed proof only.",
+      intent: "Show evidence from scraped content without invented testimonials.",
+    }));
+  }
+  return complete;
+}
+
 function ensureMinimumSections(
   sections: RedesignSection[],
   site: ScrapedSite,
@@ -325,6 +377,7 @@ function emptyPage(rootUrl: string): ScrapedPage {
     h1: [],
     h2: [],
     navLinks: [],
+    links: [],
     ctas: [],
     paragraphs: [],
     images: [],
@@ -387,14 +440,59 @@ function faqItems(page: ScrapedPage, site: ScrapedSite): RedesignSection["items"
   ];
 }
 
+function proofSummary(site: ScrapedSite): string {
+  const parts = [
+    `${site.pages.length} source ${site.pages.length === 1 ? "page" : "pages"} reviewed`,
+    site.brand.socials.length ? `${site.brand.socials.length} social ${site.brand.socials.length === 1 ? "profile" : "profiles"}` : "",
+    site.brand.phones.length || site.brand.emails.length ? "contact paths captured" : "",
+  ].filter(Boolean);
+  return parts.join(" · ");
+}
+
+function proofItems(page: ScrapedPage, site: ScrapedSite): RedesignSection["items"] {
+  const paragraphItems = usefulParagraphs(page, site).slice(0, 3).map((body, index) => ({
+    title: index === 0 ? "Source copy signal" : `Source proof ${index + 1}`,
+    body,
+    label: page.title || site.brand.name,
+  }));
+  const socialItems = site.brand.socials.slice(0, 2).map((social) => ({
+    title: `${social.platform} presence`,
+    body: `The source site links to ${social.platform}, preserving a visitor trust path in the generated handoff.`,
+    label: social.platform,
+  }));
+  const contactItems = [site.brand.phones[0], site.brand.emails[0]].filter(Boolean).slice(0, 1).map((contact) => ({
+    title: "Direct contact path",
+    body: `The source site exposes ${contact} as a direct conversion path.`,
+    label: "Contact",
+  }));
+  return [...paragraphItems, ...socialItems, ...contactItems].slice(0, 6);
+}
+
+function marqueeItems(page: ScrapedPage, site: ScrapedSite): RedesignSection["items"] {
+  const labels = [
+    ...page.h2,
+    ...page.ctas,
+    ...site.pages.flatMap((p) => p.ctas),
+    ...site.brand.socials.map((social) => social.platform),
+    ...site.brand.phones.map(() => "Phone-ready"),
+    ...site.brand.emails.map(() => "Email-ready"),
+  ]
+    .map(clean)
+    .filter(Boolean);
+  return Array.from(new Set(labels)).slice(0, 8).map((label) => ({ label }));
+}
+
 function suggestionsFor(site: ScrapedSite, template: DesignTemplate, pageCount: number): string[] {
   const industry = classifySiteIndustry(site);
   const suggestions = [
     `Use ${template.name} across ${pageCount} generated pages because it fits ${template.bestFor.join(", ")}.`,
     `Industry classifier: ${industry.category} (${Math.round(industry.confidence * 100)}% confidence) from ${industry.evidence.slice(0, 2).join("; ") || "source content"}.`,
     `Recommended templates: ${template.id} is the selected option; compare the two alternate ranked templates before client handoff.`,
-    "Keep the primary CTA consistent from hero to final contact section.",
+    `Use \"${bestCta(site.pages[0] || emptyPage(site.rootUrl), site)}\" as the primary CTA because it is the strongest source-backed action.`,
   ];
+  if (site.brand.socials.length) {
+    suggestions.push(`Render social proof from ${site.brand.socials.map((social) => social.platform).join(", ")} in the footer and proof sections.`);
+  }
   if (!site.brand.phones.length && !site.brand.emails.length) {
     suggestions.push("Add a visible phone number or email address before sending traffic to the contact page.");
   }
@@ -436,7 +534,32 @@ function chartDataFor(site: ScrapedSite, pages: RedesignPage[]): Redesign["chart
 
 
 function bestCta(page: ScrapedPage, site: ScrapedSite): string {
-  return clean(page.ctas[0]) || clean(site.pages.flatMap((p) => p.ctas)[0]) || (site.brand.phones[0] ? "Call now" : "Get in touch");
+  const candidates = [
+    ...page.ctas,
+    ...site.pages.flatMap((p) => p.ctas),
+    ...page.links.map((link) => link.label),
+    ...site.pages.flatMap((p) => p.links.map((link) => link.label)),
+  ]
+    .map(clean)
+    .filter(Boolean);
+  const unique = Array.from(new Set(candidates));
+  const ranked = unique
+    .map((label, index) => ({ label, score: ctaScore(label), index }))
+    .sort((a, b) => b.score - a.score || a.index - b.index);
+  return ranked[0]?.label || (site.brand.phones[0] ? "Call now" : "Get in touch");
+}
+
+function ctaScore(label: string): number {
+  const text = label.toLowerCase();
+  const weights: Array<[RegExp, number]> = [
+    [/(reserve|reservation|book|schedule|appointment)/, 100],
+    [/(call|text|phone)/, 90],
+    [/(request|quote|estimate|consultation|contact|get in touch)/, 80],
+    [/(order|shop|buy|subscribe|menu)/, 70],
+    [/(plan|start|join|apply|donate)/, 60],
+    [/(learn|view|read|more)/, 20],
+  ];
+  return weights.find(([pattern]) => pattern.test(text))?.[1] || 40;
 }
 
 function contactLine(site: ScrapedSite, page: ScrapedPage): string {

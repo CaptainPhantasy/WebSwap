@@ -6,6 +6,12 @@ export interface ScrapedImage {
   height?: number;
 }
 
+export interface ScrapedLink {
+  label: string;
+  href: string;
+  source: "nav" | "content";
+}
+
 export interface ScrapedPage {
   url: string;
   path: string;
@@ -14,6 +20,7 @@ export interface ScrapedPage {
   h1: string[];
   h2: string[];
   navLinks: Array<{ label: string; href: string }>;
+  links: ScrapedLink[];
   ctas: string[];
   paragraphs: string[];
   images: ScrapedImage[];
@@ -69,6 +76,8 @@ export type SectionKind =
   | "image-split"
   | "stats"
   | "quote"
+  | "reviews"
+  | "marquee"
   | "gallery"
   | "cta"
   | "logos"
@@ -110,6 +119,7 @@ export interface Redesign {
     name: string;
     tagline: string;
     voice: string;
+    socials: BrandTokens["socials"];
   };
   templateId: string;
   palette: DesignTemplate["palette"];

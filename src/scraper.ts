@@ -4,6 +4,7 @@ import * as cheerio from "cheerio";
 import fetch from "node-fetch";
 import type {
   ScrapedImage,
+  ScrapedLink,
   ScrapedPage,
   ScrapedSite,
   BrandTokens,
@@ -131,15 +132,29 @@ export function extractPage(html: string, pageUrl: string): ScrapedPage {
     if (t) h2.push(t.slice(0, 200));
   });
 
-  const navLinks: Array<{ label: string; href: string }> = [];
-  $("header a, nav a").each((_, el) => {
+  const links: ScrapedLink[] = [];
+  const seenLinks = new Set<string>();
+  const addLink = (label: string, href: string, source: ScrapedLink["source"]) => {
+    const cleanLabel = label.replace(/\s+/g, " ").trim();
+    if (!cleanLabel || cleanLabel.length >= 80) return;
+    const abs = absolutize(href, pageUrl);
+    if (!abs) return;
+    const key = `${source}:${abs}:${cleanLabel.toLowerCase()}`;
+    if (seenLinks.has(key)) return;
+    seenLinks.add(key);
+    links.push({ label: cleanLabel.slice(0, 79), href: abs, source });
+  };
+
+  $("a[href]").each((_, el) => {
     const href = $(el).attr("href");
-    const label = $(el).text().replace(/\s+/g, " ").trim();
-    if (href && label && label.length < 40) {
-      const abs = absolutize(href, pageUrl);
-      if (abs) navLinks.push({ label, href: abs });
-    }
+    if (!href) return;
+    const source: ScrapedLink["source"] = $(el).closest("header, nav").length ? "nav" : "content";
+    addLink($(el).text(), href, source);
   });
+
+  const navLinks = links
+    .filter((link) => link.source === "nav" && link.label.length < 40)
+    .map(({ label, href }) => ({ label, href }));
 
   const ctas: string[] = [];
   $("a.button, a.btn, button, [role=button], a.cta").each((_, el) => {
@@ -204,6 +219,7 @@ export function extractPage(html: string, pageUrl: string): ScrapedPage {
     h1,
     h2,
     navLinks,
+    links,
     ctas,
     paragraphs: paragraphs.slice(0, 20),
     images,
@@ -246,7 +262,7 @@ export function extractBrand(pages: ScrapedPage[], rootHtml: string): BrandToken
     "tiktok.com": "TikTok",
   };
   for (const p of pages) {
-    for (const link of p.navLinks) {
+    for (const link of p.links.length ? p.links : p.navLinks.map((link) => ({ ...link, source: "nav" as const }))) {
       try {
         const h = new URL(link.href).hostname.replace(/^www\./, "");
         for (const host in socialHosts) {
@@ -326,7 +342,7 @@ export async function scrapeSite(rootUrl: string): Promise<ScrapedSite> {
     pages.push(page);
 
     if (depth < MAX_DEPTH && pages.length < MAX_PAGES) {
-      for (const link of page.navLinks) {
+      for (const link of page.links.length ? page.links : page.navLinks.map((link) => ({ ...link, source: "nav" as const }))) {
         try {
           const nu = new URL(link.href);
           if (nu.origin !== origin) continue;

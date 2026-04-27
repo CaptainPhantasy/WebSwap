@@ -63,6 +63,11 @@ const SITE: ScrapedSite = {
         { label: "Services", href: "https://example-plumbing.test/services" },
         { label: "Contact", href: "https://example-plumbing.test/contact" },
       ],
+      links: [
+        { label: "Home", href: "https://example-plumbing.test/", source: "nav" },
+        { label: "Services", href: "https://example-plumbing.test/services", source: "nav" },
+        { label: "Contact", href: "https://example-plumbing.test/contact", source: "nav" },
+      ],
       ctas: ["Schedule service", "Call now"],
       paragraphs: [
         "Example Plumbing helps homeowners solve urgent plumbing problems with licensed technicians, clean work areas, and straightforward communication from first call to final walkthrough.",
@@ -86,6 +91,7 @@ const SITE: ScrapedSite = {
       h1: ["Residential plumbing services"],
       h2: ["Emergency repairs", "Water heater service", "Fixture installation"],
       navLinks: [],
+      links: [],
       ctas: ["Request an estimate"],
       paragraphs: [
         "Every service visit starts with a diagnosis, plain-language options, and a clear recommendation before work begins.",
@@ -107,6 +113,7 @@ const SITE: ScrapedSite = {
       h1: ["Schedule plumbing service"],
       h2: ["Fast response", "Local technicians"],
       navLinks: [],
+      links: [],
       ctas: ["Call (555) 010-1042"],
       paragraphs: [
         "Call the office or send a service request with your address, issue, and preferred appointment window.",
@@ -150,6 +157,7 @@ const RICH_SITE: ScrapedSite = {
       h1: ["Dinner menu"],
       h2: ["Cocktails", "Private dining", "Weekend specials"],
       navLinks: [],
+      links: [],
       ctas: ["Reserve a table"],
       paragraphs: ["Our menu changes with local farms, seasonal produce, and a focused cocktail program for dinner and late-night guests."],
       images: [{ src: "https://example-restaurant.test/menu.jpg", alt: "Plated dinner", role: "content" }],
@@ -162,6 +170,7 @@ const RICH_SITE: ScrapedSite = {
       h1: ["Events and private dining"],
       h2: ["Live music", "Chef dinners", "Private events"],
       navLinks: [],
+      links: [],
       ctas: ["Plan an event"],
       paragraphs: ["The dining room hosts live music, chef dinners, celebrations, and private events with custom menus."],
       images: [{ src: "https://example-restaurant.test/events.jpg", alt: "Private event", role: "content" }],
@@ -174,6 +183,7 @@ const RICH_SITE: ScrapedSite = {
       h1: ["Gallery"],
       h2: ["Dining room", "Cocktails", "Seasonal plates"],
       navLinks: [],
+      links: [],
       ctas: ["View the menu"],
       paragraphs: ["Browse the room, menu details, cocktails, and atmosphere before planning a visit."],
       images: [{ src: "https://example-restaurant.test/gallery.jpg", alt: "Dining room", role: "content" }],
@@ -240,6 +250,18 @@ const RICH_SITE: ScrapedSite = {
       assert(rich.metrics.contentClarity !== "A-", "content clarity remained hardcoded");
       assert(rich.chartData.some((row) => row.section === "Source Pages" && row.weight > shallow.pages.length), "missing source page metric");
       assert(rich.suggestions.some((s) => s.includes("Recommended templates")), rich.suggestions.join(" | "));
+    });
+
+    await test("local builder activates proof sections, ranked CTAs, and social links", () => {
+      const blueprint = createFallbackBlueprint(RICH_SITE, template);
+      const redesign = buildLocalRedesign(RICH_SITE, template, blueprint);
+      const homeKinds = redesign.pages[0].sections.map((section) => section.kind);
+      const hero = redesign.pages[0].sections.find((section) => section.kind === "hero");
+      assert(homeKinds.includes("marquee"), homeKinds.join(","));
+      assert(homeKinds.includes("reviews"), homeKinds.join(","));
+      assert(hero?.ctaLabel === "Reserve a table", `cta=${hero?.ctaLabel}`);
+      assert(redesign.brand.socials.some((social) => social.platform === "Instagram"), JSON.stringify(redesign.brand.socials));
+      assert(redesign.suggestions.some((suggestion) => suggestion.includes("Instagram")), redesign.suggestions.join(" | "));
     });
 
     await test("local builder output is exportable by existing ZIP renderer", async () => {

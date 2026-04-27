@@ -87,6 +87,11 @@ const SITE: ScrapedSite = {
         { label: "Services", href: "https://example-plumbing.test/services" },
         { label: "Contact", href: "https://example-plumbing.test/contact" },
       ],
+      links: [
+        { label: "Home", href: "https://example-plumbing.test/", source: "nav" },
+        { label: "Services", href: "https://example-plumbing.test/services", source: "nav" },
+        { label: "Contact", href: "https://example-plumbing.test/contact", source: "nav" },
+      ],
       ctas: ["Schedule service", "Call now"],
       paragraphs: [
         "Example Plumbing helps homeowners solve urgent plumbing problems with licensed technicians, clean work areas, and straightforward communication from first call to final walkthrough.",
@@ -102,6 +107,7 @@ const SITE: ScrapedSite = {
       h1: ["Residential plumbing services"],
       h2: ["Emergency repairs", "Water heater service", "Fixture installation"],
       navLinks: [],
+      links: [],
       ctas: ["Request an estimate"],
       paragraphs: ["Every service visit starts with a diagnosis, plain-language options, and a clear recommendation before work begins."],
       images: [{ src: "https://example-plumbing.test/images/sink.jpg", alt: "Technician repairing sink plumbing", role: "content" }],
@@ -114,6 +120,7 @@ const SITE: ScrapedSite = {
       h1: ["Schedule plumbing service"],
       h2: ["Fast response", "Local technicians"],
       navLinks: [],
+      links: [],
       ctas: ["Call (555) 010-1042"],
       paragraphs: ["Call the office or send a service request with your address, issue, and preferred appointment window."],
       images: [],
