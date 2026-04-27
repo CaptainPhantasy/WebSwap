@@ -18,6 +18,27 @@ export function fontImportUrl(heading: string, body: string): string {
   return `https://fonts.googleapis.com/css2?${parts}&display=swap`;
 }
 
+export const SUPPORTED_SECTION_KINDS = [
+  "hero",
+  "feature-grid",
+  "image-split",
+  "stats",
+  "quote",
+  "reviews",
+  "marquee",
+  "gallery",
+  "logos",
+  "pricing",
+  "faq",
+  "team",
+  "contact",
+  "cta",
+] as const satisfies readonly RedesignSection["kind"][];
+
+export function supportsSectionKind(kind: RedesignSection["kind"]): boolean {
+  return SUPPORTED_SECTION_KINDS.includes(kind);
+}
+
 export function renderSectionPreview(
   s: RedesignSection,
   t: DesignTemplate,
@@ -674,7 +695,7 @@ export async function buildExportZip(
   zip: JSZip,
   redesign: Redesign,
   template: DesignTemplate,
-  fetchImageAsset: ImageAssetFetcher = fetchPublicImageAsset,
+  fetchImageAsset: ImageAssetFetcher = async () => null,
   ): Promise<void> {
   const localized = await localizeImageAssets(redesign, fetchImageAsset);
   for (const page of localized.redesign.pages) {
@@ -746,40 +767,6 @@ async function localizeImageAssets(
     assets,
     manifest,
   };
-}
-
-async function fetchPublicImageAsset(src: string): Promise<ImageAssetFetchResult | null> {
-  try {
-    const [{ default: fetch }, { assertPublicHost, FETCH_TIMEOUT_MS, MAX_BYTES }] = await Promise.all([
-      import("node-fetch"),
-      import("./scraper"),
-    ]);
-    await assertPublicHost(src);
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-    try {
-      const res = await fetch(src, {
-        headers: {
-          "User-Agent": "WebSwapBot/2.0 (+demo)",
-          Accept: "image/*",
-        },
-        redirect: "error",
-        signal: controller.signal as any,
-      });
-      if (!res.ok) return null;
-      const contentType = (res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-      if (!contentType.startsWith("image/")) return null;
-      const declaredLength = Number(res.headers.get("content-length") || 0);
-      if (declaredLength > MAX_BYTES) return null;
-      const bytes = Buffer.from(await res.arrayBuffer());
-      if (bytes.byteLength > MAX_BYTES) return null;
-      return { bytes, contentType };
-    } finally {
-      clearTimeout(timer);
-    }
-  } catch {
-    return null;
-  }
 }
 
 function collectImageEntries(redesign: Redesign): Array<{ src: string; alt: string }> {

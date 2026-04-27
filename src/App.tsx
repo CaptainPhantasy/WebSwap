@@ -37,6 +37,7 @@ import type {
   RedesignSection,
 } from "./types";
 import type { SiteSummary } from "./siteSummary";
+import type { TemplateRecommendation } from "./templateRecommendations";
 import { renderSectionPreview, fontImportUrl } from "./render";
 
 type Step =
@@ -161,7 +162,7 @@ export default function App() {
     try {
       const link = document.createElement("a");
       link.href = href;
-      link.download = `${redesign.brand.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-demo.zip`;
+      link.download = `${redesign.brand.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-webswap-export.zip`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -213,7 +214,7 @@ export default function App() {
                 className="flex items-center gap-2 px-5 py-2 bg-white text-black rounded-full font-semibold text-sm hover:bg-white/90 transition-all disabled:opacity-50"
               >
                 <Download className="w-4 h-4" />{" "}
-                {downloading ? "Bundling…" : "Export 3-page ZIP"}
+                {downloading ? "Bundling…" : `Export ${redesign.pages.length}-page site ZIP`}
               </button>
             </div>
           )}
@@ -332,8 +333,8 @@ function InputStep({
         </h1>
         <p className="text-lg text-gray-400 max-w-xl mx-auto">
           Paste a URL. We scrape copy, images, brand, and nav. Then you pick a
-          designer template and WebSwap builds a validated 3-page static demo
-          ready to preview and export.
+          designer template and WebSwap builds a client-specific static site
+          with local export assets, proof sections, and a design-system handoff.
         </p>
       </div>
       <form
@@ -424,6 +425,8 @@ function ChooseTemplateStep({
   onGo: () => void;
   onBack: () => void;
 }) {
+  const recommendations = site.recommendations || [];
+  const recommendedIds = new Set(recommendations.map((recommendation) => recommendation.templateId));
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -448,15 +451,36 @@ function ChooseTemplateStep({
             onClick={onGo}
             className="flex items-center gap-2 px-6 py-3 bg-white text-black rounded-xl font-bold hover:bg-gray-100 active:scale-95 transition-all"
           >
-            Generate 3-page demo <ArrowRight className="w-4 h-4" />
+            Generate static site <ArrowRight className="w-4 h-4" />
           </button>
         </div>
+        {recommendations.length > 0 && (
+          <section className="space-y-3">
+            <div className="flex items-center justify-between gap-4">
+              <h3 className="text-lg font-bold">Recommended for this source site</h3>
+              <span className="text-xs text-gray-500 text-right">Ranked from scraped industry, page, and media signals</span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {recommendations.map((recommendation, index) => (
+                <RecommendationCard
+                  key={recommendation.templateId}
+                  recommendation={recommendation}
+                  rank={index + 1}
+                  selected={recommendation.templateId === templateId}
+                  onSelect={() => setTemplateId(recommendation.templateId)}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {DESIGN_TEMPLATES.map((t) => (
             <TemplateCard
               key={t.id}
               template={t}
               selected={t.id === templateId}
+              recommended={recommendedIds.has(t.id)}
               onSelect={() => setTemplateId(t.id)}
             />
           ))}
@@ -466,14 +490,51 @@ function ChooseTemplateStep({
   );
 }
 
+function RecommendationCard({
+  recommendation,
+  rank,
+  selected,
+  onSelect,
+}: {
+  key?: React.Key;
+  recommendation: TemplateRecommendation;
+  rank: number;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      onClick={onSelect}
+      className={`text-left rounded-2xl border p-4 space-y-3 transition-all ${
+        selected ? "border-orange-500 bg-orange-500/10" : "border-white/10 bg-[#151518] hover:border-white/30"
+      }`}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <div className="text-[10px] uppercase tracking-widest text-orange-400 font-bold">Rank {rank}</div>
+          <h4 className="font-bold">{recommendation.templateName}</h4>
+        </div>
+        <span className="text-xs font-mono text-gray-400">{recommendation.score}</span>
+      </div>
+      <ul className="space-y-1.5 text-xs text-gray-400">
+        {recommendation.reasons.slice(0, 2).map((reason) => (
+          <li key={reason}>• {reason}</li>
+        ))}
+      </ul>
+    </button>
+  );
+}
+
 function TemplateCard({
   template,
   selected,
+  recommended,
   onSelect,
 }: {
   key?: React.Key;
   template: DesignTemplate;
   selected: boolean;
+  recommended: boolean;
   onSelect: () => void;
 }) {
   const p = template.palette;
@@ -515,6 +576,7 @@ function TemplateCard({
         <div className="flex items-center justify-between">
           <h4 className="font-bold text-sm">{template.name}</h4>
           {selected && <CheckCircle2 className="w-4 h-4 text-orange-500" />}
+          {recommended && <span className="text-[10px] text-amber-400 uppercase tracking-widest">Recommended</span>}
         </div>
         <p className="text-xs text-gray-400 line-clamp-2">{template.blurb}</p>
         <div className="flex flex-wrap gap-1.5">
@@ -749,6 +811,17 @@ function PreviewStep({
           />
         </section>
 
+        <section className="bg-[#151518] rounded-2xl p-5 border border-white/5 space-y-3">
+          <div className="text-[10px] font-bold uppercase tracking-widest text-gray-500 flex items-center gap-2">
+            <CheckCircle2 className="w-3.5 h-3.5" /> Build decisions
+          </div>
+          <TokenRow icon={<Layout className="w-3.5 h-3.5" />} label={`${redesign.pages.length} generated pages`} />
+          <TagRow label="Current page sections" items={page.sections.map((section) => section.kind)} />
+          <TagRow label="Primary CTA" items={[page.sections.find((section) => section.ctaLabel)?.ctaLabel || "No CTA captured"]} />
+          <TagRow label="Social proof" items={(redesign.brand.socials || []).map((social) => social.platform)} />
+          <p className="text-xs text-gray-500">ZIP export localizes public image assets when they can be fetched safely and records localized/failed assets in the image manifest.</p>
+        </section>
+
         <section className="bg-[#151518] rounded-2xl p-5 border border-white/5">
           <div className="text-[10px] font-bold uppercase tracking-widest text-gray-500 flex items-center gap-2 mb-2">
             <ShieldCheck className="w-3.5 h-3.5" /> Source
@@ -912,7 +985,7 @@ function DashboardStep({
       <div className="flex justify-between items-end">
         <div>
           <h1 className="text-4xl font-bold flex items-center gap-3">
-            <BarChart2 className="w-8 h-8 text-orange-500" /> Demo Dashboard
+            <BarChart2 className="w-8 h-8 text-orange-500" /> Conversion Engine Dashboard
           </h1>
           <p className="text-gray-400 mt-2">
             Metrics for {redesign.brand.name} · {site.rootUrl}

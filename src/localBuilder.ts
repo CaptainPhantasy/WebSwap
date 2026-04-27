@@ -12,9 +12,11 @@ import type {
   SectionKind,
 } from "./types";
 import type { BuildBlueprint } from "./blueprint";
-import { buildExportZip, pageHTML, styleSheet } from "./render";
+import { buildExportZip, pageHTML, styleSheet, type ImageAssetFetchResult } from "./render";
 import { resolveWorkspace, type WorkspaceOptions } from "./workspaces";
 import { classifySiteIndustry, classifySecondaryPage } from "./pageClassifier";
+import { assertPublicHost, FETCH_TIMEOUT_MS, MAX_BYTES } from "./scraper";
+import fetch from "node-fetch";
 
 export interface BuildWorkspaceArtifact {
   workspaceId: string;
@@ -40,7 +42,7 @@ export async function buildWorkspaceSite(
   await writePreviewFiles(workspace.previewDir, redesign, template);
 
   const zip = new JSZip();
-  await buildExportZip(zip, redesign, template);
+  await buildExportZip(zip, redesign, template, fetchPublicImageAsset);
   const zipBuffer = await zip.generateAsync({ type: "nodebuffer" });
   await writeFile(workspace.zipPath, zipBuffer);
 
@@ -552,7 +554,8 @@ function bestCta(page: ScrapedPage, site: ScrapedSite): string {
 function ctaScore(label: string): number {
   const text = label.toLowerCase();
   const weights: Array<[RegExp, number]> = [
-    [/(reserve|reservation|book|schedule|appointment)/, 100],
+    [/(reserve|reservation)/, 120],
+    [/(book|schedule|appointment)/, 100],
     [/(call|text|phone)/, 90],
     [/(request|quote|estimate|consultation|contact|get in touch)/, 80],
     [/(order|shop|buy|subscribe|menu)/, 70],
@@ -619,4 +622,35 @@ function trimSentence(value: string | undefined, limit: number): string {
 
 function clean(value: string | undefined): string {
   return (value || "").replace(/\s+/g, " ").trim();
+}
+
+
+async function fetchPublicImageAsset(src: string): Promise<ImageAssetFetchResult | null> {
+  try {
+    await assertPublicHost(src);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    try {
+      const res = await fetch(src, {
+        headers: {
+          "User-Agent": "WebSwapBot/2.0 (+static-export)",
+          Accept: "image/*",
+        },
+        redirect: "error",
+        signal: controller.signal as any,
+      });
+      if (!res.ok) return null;
+      const contentType = (res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+      if (!contentType.startsWith("image/")) return null;
+      const declaredLength = Number(res.headers.get("content-length") || 0);
+      if (declaredLength > MAX_BYTES) return null;
+      const bytes = Buffer.from(await res.arrayBuffer());
+      if (bytes.byteLength > MAX_BYTES) return null;
+      return { bytes, contentType };
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch {
+    return null;
+  }
 }

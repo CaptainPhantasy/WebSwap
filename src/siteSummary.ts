@@ -1,4 +1,5 @@
 import type { DesignTemplate, ScrapedImage, ScrapedSite } from "./types";
+import type { TemplateRecommendation } from "./templateRecommendations";
 
 export interface SiteSummaryPage {
   index: number;
@@ -32,11 +33,13 @@ export interface SiteSummary {
     mood: string[];
     layoutDNA: string;
   };
+  recommendations: TemplateRecommendation[];
 }
 
 export function createSiteSummary(
   site: ScrapedSite,
   template?: DesignTemplate,
+  recommendations: TemplateRecommendation[] = [],
 ): SiteSummary {
   const navLabels = new Set<string>();
   let paragraphCount = 0;
@@ -78,6 +81,7 @@ export function createSiteSummary(
       paragraphs: paragraphCount,
       navTargets: navLabels.size,
     },
+    recommendations,
     ...(template
       ? {
           template: {

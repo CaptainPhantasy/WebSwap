@@ -11,6 +11,7 @@ import { assertPublicHost, scrapeSite } from "./src/scraper.ts";
 import { BuildBlueprintSchema, createFallbackBlueprint, parseBuildBlueprintOrFallback, type BuildBlueprint } from "./src/blueprint.ts";
 import { buildWorkspaceSite } from "./src/localBuilder.ts";
 import { createSiteSummary } from "./src/siteSummary.ts";
+import { rankTemplatesForSite } from "./src/templateRecommendations.ts";
 import {
   DEFAULT_WORKSPACE_ROOT,
   createWorkspace,
@@ -261,9 +262,10 @@ async function startServer() {
     try {
       const site = await scrapeSite(url);
       const workspace = await createWorkspace(site);
+      const recommendations = rankTemplatesForSite(site, DESIGN_TEMPLATES);
       res.json({
         workspaceId: workspace.id,
-        siteSummary: createSiteSummary(site),
+        siteSummary: createSiteSummary(site, undefined, recommendations),
       });
     } catch (err: any) {
       console.error("[scrape] failed:", err?.message);

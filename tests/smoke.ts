@@ -14,6 +14,7 @@ import {
   styleSheet,
   esc,
   buildExportZip,
+  SUPPORTED_SECTION_KINDS,
 } from "../src/render.tsx";
 import type {
   DesignTemplate,
@@ -95,22 +96,7 @@ const mockSection = (kind: SectionKind): RedesignSection => ({
   ],
 });
 
-const ALL_KINDS: SectionKind[] = [
-  "hero",
-  "feature-grid",
-  "image-split",
-  "stats",
-  "quote",
-  "reviews",
-  "marquee",
-  "gallery",
-  "cta",
-  "logos",
-  "pricing",
-  "faq",
-  "team",
-  "contact",
-];
+const ALL_KINDS: SectionKind[] = [...SUPPORTED_SECTION_KINDS];
 
 (async function main() {
   // ---------------------------------------------------------------
