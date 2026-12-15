@@ -1,6 +1,6 @@
 # WebSwap Issues Ledger
 **Created:** 2026-04-25T20:30:32-0400
-**Governance:** .supercache/ v1.5.0
+**Governance:** .supercache/ v1.8.0
 
 > This is the living help-desk and issue tracker for **WebSwap**. Every issue row below must stay evidence-backed and append-only.
 
@@ -37,6 +37,7 @@
 | ISSUE-0002 | 2026-04-25 20:47 EDT | Migrate redesign provider from Anthropic SDK to Portkey AI Gateway | Resolved | Claude | `server.ts`; `package.json`; `.env.example`; `FLOYD.md`; `SSOT/WebSwap_SSOT.md` | `npm run lint`; `npm test`; `npm run build` |
 | ISSUE-0003 | 2026-04-26 19:43 EDT | Replace fragile model-final JSON redesign with deterministic workspace build/export flow | Verified | Floyd | `server.ts`; `src/blueprint.ts`; `src/siteSummary.ts`; `src/workspaces.ts`; `src/localBuilder.ts`; `src/App.tsx`; `tests/workspace-builder.ts`; `tests/http.ts`; `README.md`; `.env.example` | `npm run lint`; `npm test` (75 smoke + 5 builder + 19 HTTP passing); `npm run build`; `bootstrap.sh --verify` passed 9/9 |
 | ISSUE-0004 | 2026-04-26 20:41 EDT | Add page classification logic so secondary page names match the business type | Verified | Floyd | `src/pageClassifier.ts`; `src/blueprint.ts`; `src/localBuilder.ts`; `src/templateEngine.ts` | `npm run lint`; `npm test` (75 smoke + 5 builder + 19 HTTP passing); `npm run build`; `bootstrap.sh --verify` passed 9/9; manual tests: plumbing→services, restaurant→menu, nightclub→events, retail→products, creative→gallery |
+| ISSUE-0005 | 2026-12-15 12:39 EST | Production asset 404: vite `base: '/webswap/'` disagreed with the root static mount in `server.ts`; stale governance version stamps; dead `/tmp/psi-versions` mount; accidental deletion of quarantined provenance docs | Resolved | flaude-code | `vite.config.ts`; `server.ts`; `FLOYD.md`; `SSOT/WebSwap_SSOT.md`; `Issues/WebSwap_ISSUES.md`; restored `Issues/quarantine/2026-04-27-lesser-goal/*` | Before: `GET /webswap/assets/index-Biqm--Ib.js` → 200 `text/html` 1797 B (SPA fallback). After: build emits `/assets/index-Biqm--Ib.js`; that URL → 200 `application/javascript` 736545 B, matching the on-disk size. `npm run lint` exit 0; `npm test` 86 smoke + 14 builder + 19 HTTP, 0 failed; `npm run build` exit 0 |
 
 ---
 
@@ -68,6 +69,7 @@ If an issue needs more than a single ledger row, create a companion file in `Iss
 - 2026-04-25 20:32 EDT — Added ISSUE-0001 for governance bootstrap, port claim, and public-surface cleanup work in progress.
 - 2026-04-25 20:33 EDT — ISSUE-0001 closed after lint, test, build, and governance verification all passed.
 - 2026-04-26 19:43 EDT — Added and verified ISSUE-0003 for deterministic server-side workspace build/export cutover.
+- 2026-12-15 12:39 EST — Added ISSUE-0005. Root-caused the production breakage to a base-path disagreement between `vite.config.ts` and `server.ts`; chose the root-served option (option a) because no proxy or mount anywhere maps `/webswap`. Also removed the dead `/tmp/psi-versions` mount, corrected governance stamps to the real `.supercache` v1.8.0 while keeping FLOYD.md's own project Version at 2.0.0, and restored the six quarantined provenance files that the working-tree diff was about to delete.
 
 ---
 

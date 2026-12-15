@@ -2,7 +2,7 @@
 
 **Version:** 2.0.0
 **Initialized:** 2026-04-25T20:30:32-0400
-**Governance:** .supercache/ v1.5.0
+**Governance:** .supercache/ v1.8.0
 **Port:** 10337 (claimed in `/Volumes/SanDisk1Tb/SSOT/port-registry.json`)
 **Drive:** SanDisk1Tb
 **Path:** /Volumes/SanDisk1Tb/WebSwap

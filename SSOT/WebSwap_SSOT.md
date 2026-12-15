@@ -1,7 +1,7 @@
 # WebSwap SSOT — Client Conversion Engine
 
 **Created:** 2026-04-27
-**Governance:** .supercache/ v1.5.0
+**Governance:** .supercache/ v1.8.0
 **Status:** Active refactor toward robust near-autonomous website conversion engine
 
 ---
